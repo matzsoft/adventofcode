@@ -13,23 +13,24 @@ import Library
 import MATZMiscSwiftLibrary
 
 
-func parse( input: AOCinput ) -> [ Int : Int ] {
-    let IDnumbers = input.lines.map { Int( $0 )! }
-    return IDnumbers.reduce(into: [ Int : Int ]() ) { $0[ $1, default: 0 ] += 1 }
+func result( _ input: AOCinput, _ sortBy: ( Int, Int ) -> Bool ) -> String {
+    String(
+        input.lines.map { Int( $0 )! }
+            .reduce( into: [ Int : Int ]() ) { $0[ $1, default: 0 ] += 1 }
+            .sorted( by: { sortBy( $0.value, $1.value ) } )[..<3]
+            .map { $0.key }
+            .reduce( 1, * )
+    )
 }
 
 
 func part1( input: AOCinput ) -> String {
-    let histogram = parse( input: input )
-    let sorted = histogram.sorted(by: { $0.value > $1.value } )
-    return "\( sorted[0].key * sorted[1].key * sorted[2].key )"
+    result( input, > )
 }
 
 
 func part2( input: AOCinput ) -> String {
-    let histogram = parse( input: input )
-    let sorted = histogram.sorted(by: { $0.value < $1.value } )
-    return "\( sorted[0].key * sorted[1].key * sorted[2].key )"
+    result( input, < )
 }
 
 
