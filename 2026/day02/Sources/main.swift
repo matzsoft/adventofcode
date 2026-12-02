@@ -14,6 +14,7 @@ import MATZMiscSwiftLibrary
 
 let pattern = Array( "roygbv" )
 
+
 func part1( input: AOCinput ) -> String {
     let program = Array( input.line )
     let indices = pattern.indices.reduce(into: [ Character : Int ]() ) { $0[pattern[$1]] = $1 }
