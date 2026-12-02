@@ -13,30 +13,26 @@ import Library
 import MATZMiscSwiftLibrary
 
 let pattern = Array( "roygbv" )
-let indices = pattern.indices.reduce(into: [ Character : Int ]() ) { $0[pattern[$1]] = $1 }
-
-func parse( input: AOCinput ) -> [Character] {
-    return Array( input.line )
-}
-
 
 func part1( input: AOCinput ) -> String {
-    let program = parse( input: input )
+    let program = Array( input.line )
+    let indices = pattern.indices.reduce(into: [ Character : Int ]() ) { $0[pattern[$1]] = $1 }
     var current = 0
     var moves = 0
     
     for instruction in program {
-        let index = indices[instruction]!
-        
-        moves += index <= current ? ( pattern.count - current + index ) : ( index - current )
-        current = index
+        let next = indices[instruction]!
+        let jump = ( next - current + pattern.count ) % pattern.count
+
+        moves += jump > 0 ? jump : pattern.count
+        current = next
     }
     return "\(moves)"
 }
 
 
 func part2( input: AOCinput ) -> String {
-    let program = parse( input: input )
+    let program = Array( input.line )
     let counts = Dictionary( program.map { ( $0, 1 ) }, uniquingKeysWith: + )
     var current = 0
     var moves = pattern.count * counts[ pattern[current], default: 0 ]
