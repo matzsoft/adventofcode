@@ -12,28 +12,55 @@ import Foundation
 import Library
 import MATZMiscSwiftLibrary
 
+struct Forest {
+    let map: [[Bool]]
+    let trees: [Point2D]
+    
+    subscript( _ point: Point2D ) -> Bool {
+        guard 0 <= point.y && point.y < map.count else { return false }
+        guard 0 <= point.x && point.x < map[point.y].count else { return false }
+        return map[point.y][point.x]
+    }
 
-func parse( input: AOCinput ) -> Set<Point2D> {
-    input.lines.indices.reduce( into: Set<Point2D>() ) { set, y in
-        let row = Array( input.lines[y] )
-        for x in row.indices {
-            if row[x] == "#" { set.insert( Point2D( x: x, y: y ) ) }
+    init( lines: [String] ) {
+        let map = lines.indices.reduce( into: [[Bool]]() ) { map, y in
+            let row = Array( lines[y] ).map { $0 == "#" }
+            map.append( row )
         }
+        let trees = map.indices.reduce(into: [Point2D]() ) { trees, y in
+            for x in map[y].indices {
+                if map[y][x] { trees.append( Point2D( x: x, y: y ) ) }
+            }
+        }
+        
+        self.map = map
+        self.trees = trees
+    }
+    
+    func dump( _ trees: Point2D... ) -> Void {
+        var map = self.map.map { $0.map { $0 ? "#" : "." } }
+        for index in trees.indices {
+            map[trees[index].y][trees[index].x] = "\(index + 1)"
+        }
+        for line in map { print( line.joined() ) }
     }
 }
 
 
 func part1( input: AOCinput ) -> String {
-    let trees = parse( input: input )
-    let count = trees.reduce( 0 ) { count, tree in
+    let forest = Forest( lines: input.lines )
+    let count = ( 0 ..< forest.trees.count - 3 ).reduce( 0 ) { count, index1 in
         var count = count
-        let row = trees.filter { $0.y == tree.y && $0.x > tree.x }
-        for other in row {
-            let distance = other.x - tree.x
-            if trees.contains( where: { $0.x == tree.x && $0.y == tree.y + distance } ) {
-                if trees.contains( where: { $0.x == other.x && $0.y == other.y + distance } ) {
-                    count += 1
-                }
+        let tree1 = forest.trees[index1]
+        for index2 in ( index1 + 1 ..< forest.trees.count - 2 ) {
+            let tree2 = forest.trees[index2]
+            guard tree2.y == tree1.y else { break }
+            let distance = tree2.x - tree1.x
+            let tree3 = Point2D( x: tree1.x, y: tree1.y + distance )
+            let tree4 = Point2D( x: tree2.x, y: tree2.y + distance )
+
+            if forest[tree3] && forest[tree4] {
+                count += 1
             }
         }
         return count
@@ -43,17 +70,17 @@ func part1( input: AOCinput ) -> String {
 
 
 func part2( input: AOCinput ) -> String {
-    let trees = parse( input: input )
-    let count = trees.reduce( 0 ) { count, tree in
+    let forest = Forest( lines: input.lines )
+    let count = ( 0 ..< forest.trees.count - 3 ).reduce( 0 ) { count, index1 in
         var count = count
-        for other in trees where other != tree {
-            let vector = other - tree
-            if vector.x > 0 && vector.y >= 0 {
-                if trees.contains( where: { $0.x == tree.x - vector.y && $0.y == tree.y + vector.x } ) {
-                    if trees.contains( where: { $0.x == other.x - vector.y && $0.y == other.y + vector.x } ) {
-                        count += 1
-                    }
-                }
+        let tree1 = forest.trees[index1]
+        for index2 in ( index1 + 1 ..< forest.trees.count - 1 ) {
+            let tree2 = forest.trees[index2]
+            let vector = tree2 - tree1
+            if vector.x > 0 {
+                let tree3 = Point2D( x: tree1.x - vector.y, y: tree1.y + vector.x )
+                let tree4 = Point2D( x: tree2.x - vector.y, y: tree2.y + vector.x )
+                if forest[tree3] && forest[tree4] { count += 1 }
             }
         }
         return count

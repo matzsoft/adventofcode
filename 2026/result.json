@@ -1,1 +1,1 @@
-[{"tests1":1,"name":"day01","part1":"0ms","part2":"0ms","tests2":1},{"tests1":1,"name":"day02","part1":"0ms","part2":"0ms","tests2":1},{"tests1":1,"name":"day03","part1":"9ms","part2":"510ms","tests2":1}]
+[{"tests1":1,"part1":"0ms","part2":"0ms","tests2":1,"name":"day01"},{"tests1":1,"part1":"0ms","part2":"0ms","tests2":1,"name":"day02"},{"tests1":1,"part1":"0ms","part2":"2ms","tests2":1,"name":"day03"}]
