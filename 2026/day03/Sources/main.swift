@@ -65,14 +65,12 @@ struct Forest {
 
 
 func part1( input: AOCinput ) -> String {
-    let forest = Forest( lines: input.lines )
-    return "\(forest.count( orthogonal: true ))"
+    return "\(Forest( lines: input.lines ).count( orthogonal: true ))"
 }
 
 
 func part2( input: AOCinput ) -> String {
-    let forest = Forest( lines: input.lines )
-    return "\(forest.count( orthogonal: false ))"
+    return "\(Forest( lines: input.lines ).count( orthogonal: false ))"
 }
 
 
