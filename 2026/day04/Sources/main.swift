@@ -16,8 +16,28 @@ let colors = Array( "roygbv")
 
 
 func check( barcode: [Character], instructions: [Character] ) -> Bool {
-    let attempt = Array( String( repeating: String( instructions ), count: barcode.count ).prefix( barcode.count) )
-    return attempt.indices.allSatisfy { barcode[$0] == "?" || barcode[$0] == attempt[$0] }
+    barcode.indices.allSatisfy { barcode[$0] == "?" || barcode[$0] == instructions[ $0 % instructions.count] }
+}
+
+
+func locate( barcode: [Character], instructions: [Character] ) -> Int? {
+    let index = instructions.count
+    
+    if barcode[index] != "?" {
+        let trial = instructions + [ barcode[index] ]
+        if check( barcode: barcode, instructions: trial ) { return index + 1 }
+        return locate( barcode: barcode, instructions: trial )
+    } else {
+        for color in colors {
+            if stride(
+                from: index, to: barcode.count, by: instructions.count + 1
+            ).allSatisfy( { barcode[$0] == "?" || barcode[$0] == color } ) {
+                let trial = instructions + [ color ]
+                if check( barcode: barcode, instructions: trial ) { return index + 1 }
+            }
+        }
+    }
+    return nil
 }
 
 
@@ -43,30 +63,29 @@ func find( barcode: [Character], instructions: [Character] ) -> [[Character]] {
 }
 
 
-func parse( input: AOCinput ) -> [[Character]] {
-    input.lines.map { Array( $0 ) }
+func part1( input: AOCinput ) -> String {
+    let barcodes = input.lines.map { Array( $0 ) }
+    let count = barcodes.reduce( 0 ) { $0 + find( barcode: $1, instructions: [] ).map { $0.count }.min()! }
+    return "\(count)"
 }
 
 
-func part1( input: AOCinput ) -> String {
-    let barcodes = parse( input: input )
-    let count = barcodes.reduce( 0 ) { count, barcode in
-        let current = find( barcode: barcode, instructions: [] ).map { $0.count }.min()!
-//        print( current )
-        return count + current
-    }
+func trial1( input: AOCinput ) -> String {
+    let barcodes = input.lines.map { Array( $0 ) }
+    let count = barcodes.reduce( 0 ) { $0 + locate( barcode: $1, instructions: [] )! }
     return "\(count)"
 }
 
 
 func part2( input: AOCinput ) -> String {
-    let something = parse( input: input )
     return ""
 }
 
 
 try print( projectInfo() )
 try runTests( part1: part1 )
+//try runTests( part1: trial1 )
 try runTests( part2: part2 )
 try solve( part1: part1 )
+//try solve( part1: trial1 )
 try solve( part2: part2 )
