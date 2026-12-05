@@ -112,8 +112,9 @@ func part1( input: AOCinput ) -> String {
     return "\(reachable.reduce( 0, + ))"
 }
 
-// x > 35332647
+
 @MainActor func part2( input: AOCinput ) -> String {
+    seen = Set( [0] )
     let buttons = parse( input: input )
     buttons.forEach { $0.allReachable( from: 0, buttons: buttons ) }
     return "\(seen.reduce( 0, + ))"
