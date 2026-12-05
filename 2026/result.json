@@ -1,1 +1,1 @@
-[{"tests2":1,"part1":"0ms","tests1":1,"name":"day01","part2":"0ms"},{"tests2":1,"part1":"0ms","tests1":1,"name":"day02","part2":"0ms"},{"tests2":1,"part1":"0ms","tests1":1,"name":"day03","part2":"2ms"},{"part1":"2.027s","tests1":1,"name":"day04","tests2":0}]
+[{"tests1":1,"name":"day01","part1":"0ms","tests2":1,"part2":"0ms"},{"tests1":1,"name":"day02","part1":"0ms","tests2":1,"part2":"0ms"},{"tests1":1,"name":"day03","part1":"0ms","tests2":1,"part2":"2ms"},{"tests1":1,"name":"day04","part1":"752ms","tests2":2},{"tests1":1,"name":"day05","part1":"0ms","tests2":0}]
