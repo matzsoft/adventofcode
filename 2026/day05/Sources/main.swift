@@ -12,43 +12,63 @@ import Foundation
 import Library
 import MATZMiscSwiftLibrary
 
-var seen = Set( [ 0 ] )
-
-struct Button {
-    enum ButtonType {
-        case append, multiply, divide, replace, octal, backspace
+struct Miccrowave {
+    var reached: Set<Int>
+    let buttons: [Button]
+    
+    init( description: String ) {
+        reached = Set( [ 0 ] )
+        buttons = description.split { "[ ]".contains( $0 ) }.map { Button( name: String( $0 ) ) }
     }
     
+    mutating func reachable( maxPresses: Int? ) -> Set<Int> {
+        for button in buttons {
+            press( button: button, from: 0, maxPresses: maxPresses )
+        }
+        return reached
+    }
+    
+    mutating func press( button: Button, from: Int, maxPresses: Int? ) -> Void {
+        let result = button.action( from: from )
+        let inserted = reached.insert( result ).inserted
+        if let maxPresses, maxPresses > 1 {
+            for button in buttons {
+                press( button: button, from: result, maxPresses: maxPresses - 1 )
+            }
+        } else if inserted && maxPresses == nil {
+            for button in buttons {
+                press( button: button, from: result, maxPresses: maxPresses )
+            }
+        }
+    }
+}
+
+struct Button {
+    enum ButtonType { case append, multiply, divide, replace, octal, backspace }
+    
     let type: ButtonType
-    let affectsZero: Bool
     let values: [Int]
     
     init( name: String ) {
         switch name.first! {
         case "o":
             type = .octal
-            affectsZero = false
             values = []
         case "b":
             type = .backspace
-            affectsZero = false
             values = []
         case "*":
             type = .multiply
-            affectsZero = false
             values = [ Int( name.dropFirst() )! ]
         case "/":
             type = .divide
-            affectsZero = false
             values = [ Int( name.dropFirst() )! ]
         case let c where c.isWholeNumber:
             if name.contains( "-" ) {
                 type = .replace
                 values = name.split( separator: "->" ).map { Int( $0 )! }
-                affectsZero = values[0] == 0
             } else {
                 type = .append
-                affectsZero = true
                 values = [ Int( name )! ]
             }
         default:
@@ -78,46 +98,19 @@ struct Button {
         
         return result < 10000 ? result : from
     }
-    
-    func reachable( from: Int, steps: Int, buttons: [Button] ) -> Set<Int> {
-        if steps == 0 || from == 0 && !affectsZero { return Set( [ from ] ) }
-        let result = action( from: from )
-        if from == result { return Set<Int>() }
-        let next = buttons.reduce( into: Set<Int>() ) { next, button in
-            next.formUnion( button.reachable( from: result, steps: steps - 1, buttons: buttons ) )
-        }
-        
-        return Set( [ from ] ).union( next )
-    }
-    
-    @MainActor func allReachable( from: Int, buttons: [Button] ) -> Void {
-        if from == 0 && !affectsZero { return }
-        let result = action( from: from )
-        if seen.insert( result ).inserted {
-            buttons.forEach { $0.allReachable( from: result, buttons: buttons ) }
-        }
-    }
 }
-
-func parse( input: AOCinput ) -> [Button] {
-    return input.line.split { "[ ]".contains( $0 ) }.map { Button( name: String( $0 ) ) }
-}
-
 
 func part1( input: AOCinput ) -> String {
-    let buttons = parse( input: input )
-    let reachable = buttons.reduce( into: Set<Int>() ) { reachable, button in
-        reachable.formUnion( button.reachable( from: 0, steps: 3, buttons: buttons ) )
-    }
+    var microwave = Miccrowave( description: input.line )
+    let reachable = microwave.reachable( maxPresses: 3 )
     return "\(reachable.reduce( 0, + ))"
 }
 
 
 @MainActor func part2( input: AOCinput ) -> String {
-    seen = Set( [0] )
-    let buttons = parse( input: input )
-    buttons.forEach { $0.allReachable( from: 0, buttons: buttons ) }
-    return "\(seen.reduce( 0, + ))"
+    var microwave = Miccrowave( description: input.line )
+    let reachable = microwave.reachable( maxPresses: nil )
+    return "\(reachable.reduce( 0, + ))"
 }
 
 
