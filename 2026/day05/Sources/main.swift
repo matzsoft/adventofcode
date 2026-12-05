@@ -12,6 +12,8 @@ import Foundation
 import Library
 import MATZMiscSwiftLibrary
 
+var seen = Set( [ 0 ] )
+
 struct Button {
     enum ButtonType {
         case append, multiply, divide, replace, octal, backspace
@@ -80,11 +82,20 @@ struct Button {
     func reachable( from: Int, steps: Int, buttons: [Button] ) -> Set<Int> {
         if steps == 0 || from == 0 && !affectsZero { return Set( [ from ] ) }
         let result = action( from: from )
+        if from == result { return Set<Int>() }
         let next = buttons.reduce( into: Set<Int>() ) { next, button in
             next.formUnion( button.reachable( from: result, steps: steps - 1, buttons: buttons ) )
         }
         
         return Set( [ from ] ).union( next )
+    }
+    
+    @MainActor func allReachable( from: Int, buttons: [Button] ) -> Void {
+        if from == 0 && !affectsZero { return }
+        let result = action( from: from )
+        if seen.insert( result ).inserted {
+            buttons.forEach { $0.allReachable( from: result, buttons: buttons ) }
+        }
     }
 }
 
@@ -101,10 +112,11 @@ func part1( input: AOCinput ) -> String {
     return "\(reachable.reduce( 0, + ))"
 }
 
-
-func part2( input: AOCinput ) -> String {
-    let something = parse( input: input )
-    return ""
+// x > 35332647
+@MainActor func part2( input: AOCinput ) -> String {
+    let buttons = parse( input: input )
+    buttons.forEach { $0.allReachable( from: 0, buttons: buttons ) }
+    return "\(seen.reduce( 0, + ))"
 }
 
 
