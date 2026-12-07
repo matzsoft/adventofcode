@@ -18,43 +18,92 @@ extension Point2D {
     }
 }
 
-enum LocationType { case at, from, between }
+enum RelationType { case from, between, beyond }
 
-struct Location {
-    let name: String
-    let type: LocationType
-    let point: Point2D
-    let name1: String
-    let name2: String
+struct Relation {
+    let type: RelationType
+    let vector: Point2D?
+    let name1: String?
+    let name2: String?
     
-    internal init(name: String, type: LocationType, point: Point2D, name1: String, name2: String) {
-        self.name = name
+    internal init( type: RelationType, vector: Point2D? = nil, name1: String? = nil, name2: String? = nil ) {
         self.type = type
-        self.point = point
+        self.vector = vector
         self.name1 = name1
         self.name2 = name2
     }
     
+    init( words: [String] ) {
+        if words[2] == "between" {
+            type = .between
+            vector = nil
+            name1 = words[3]
+            name2 = words[5]
+        } else {
+            type = .from
+            vector = Point2D( x: Int( words[2] )!, y: Int( words[3] )! )
+            name1 = words[5]
+            name2 = nil
+        }
+    }
+    
+    func flipped( other: String ) -> Relation {
+        guard type == .from else { return self }
+        return Relation( type: .from, vector: Point2D.origin - vector!, name1: other )
+    }
+    
+    func beyond1( other: String ) -> Relation {
+        guard type == .between else { return self }
+        return Relation( type: .beyond, name1: name2, name2: other )
+    }
+    
+    func beyond2( other: String ) -> Relation {
+        guard type == .between else { return self }
+        return Relation( type: .beyond, name1: name1, name2: other )
+    }
+}
+
+struct Location {
+    let name: String
+    let point: Point2D?
+    let relations: [Relation]
+    
     init( line: String ) {
         let words = line.split { " ,".contains( $0 ) }.map { String( $0 ) }
         name = words[0]
-        switch words[2] {
-        case "at":
-            type = .at
+        if words[2] == "at" {
             point = Point2D( x: Int( words[3] )!, y: Int( words[4] )! )
-            name1 = ""
-            name2 = ""
-        case "between":
-            type = .between
-            point = Point2D.origin
-            name1 = words[3]
-            name2 = words[5]
-        default:
-            type = .from
-            point = Point2D( x: Int( words[2] )!, y: Int( words[3] )! )
-            name1 = words[5]
-            name2 = ""
+            relations = []
+        } else {
+            point = nil
+            relations = [ Relation( words: words ) ]
         }
+    }
+    
+    init( name: String, point: Point2D ) {
+        self.name = name
+        self.point = point
+        self.relations = []
+    }
+    
+    init( name: String, relations: [Relation] ) {
+        self.name = name
+        point = nil
+        self.relations = relations
+    }
+    
+    func found( point: Point2D ) -> Location {
+        Location( name: name, point: point )
+    }
+    
+    func append( new: Relation ) -> Location {
+        guard point == nil else { return self }
+        return Location( name: name, relations: relations + [new] )
+    }
+    
+    func prepend( new: Relation ) -> Location {
+        guard point == nil else { return self }
+        return Location( name: name, relations: [new] + relations )
     }
 }
 
@@ -65,29 +114,54 @@ struct Instructions {
     init( lines: [String] ) {
         instructions = lines.reduce( into: [ String : Location ]() ) { instructions, line in
             let location = Location( line: line )
-            switch location.type {
-            case .at:
+            if location.point != nil {
                 instructions[location.name] = location
-            case .from:
-                if let from = instructions[location.name1], from.type == .at {
-                    instructions[location.name] = Location(
-                        name: location.name, type: .at, point: from.point + location.point, name1: "", name2: ""
-                    )
-                } else {
-                    instructions[location.name] = location
-                }
-            case .between:
-                if let between1 = instructions[location.name1], between1.type == .at {
-                    if let between2 = instructions[location.name2], between2.type == .at {
-                        instructions[location.name] = Location(
-                            name: location.name, type: .at,
-                            point: between1.point.between( other: between2.point ), name1: "", name2: ""
-                        )
+            } else {
+                let relation = location.relations.first!
+                switch relation.type {
+                case .from:
+                    let other = relation.name1!
+                    if let value = instructions[other]?.point {
+                        instructions[location.name] = location.found( point: value + relation.vector! )
                     } else {
-                        instructions[location.name] = location
+                        if let previous = instructions[location.name] {
+                            instructions[location.name] = previous.append( new: location.relations.first! )
+                        } else {
+                            instructions[location.name] = location
+                        }
+                        let flipped = relation.flipped( other: location.name )
+                        if let previous = instructions[other] {
+                            instructions[other] = previous.prepend( new: flipped )
+                        } else {
+                            instructions[other] = Location( name: other, relations: [flipped] )
+                        }
                     }
-                } else {
-                    instructions[location.name] = location
+                case .between:
+                    let name1 = relation.name1!
+                    let name2 = relation.name2!
+                    if let value1 = instructions[name1]?.point, let value2 = instructions[name2]?.point {
+                        instructions[location.name] = location.found( point: value1.between( other: value2 ) )
+                    } else {
+                        if let previous = instructions[location.name] {
+                            instructions[location.name] = previous.append( new: location.relations.first! )
+                        } else {
+                            instructions[location.name] = location
+                        }
+                        let beyond1 = relation.beyond1( other: location.name )
+                        let beyond2 = relation.beyond2( other: location.name )
+                        if let previous = instructions[name1] {
+                            instructions[name1] = previous.prepend( new: beyond1 )
+                        } else {
+                            instructions[name1] = Location( name: name1, relations: [beyond1] )
+                        }
+                        if let previous = instructions[name2] {
+                            instructions[name2] = previous.prepend( new: beyond2 )
+                        } else {
+                            instructions[name2] = Location( name: name2, relations: [beyond2] )
+                        }
+                    }
+                case .beyond:
+                    break
                 }
             }
         }
@@ -95,18 +169,24 @@ struct Instructions {
     
     mutating func resolve( name: String ) -> Point2D {
         guard let instruction = instructions[name] else { fatalError( "Uh oh" ) }
-        switch instruction.type {
-        case .at:
-            return instruction.point
+        if let point = instruction.point { return point }
+        let relation = instruction.relations.last!
+        switch relation.type {
         case .from:
-            let value = resolve( name: instruction.name1 ) + instruction.point
-            instructions[name] = Location( name: name, type: .at, point: value, name1: "", name2: "" )
+            let value = resolve( name: relation.name1! ) + relation.vector!
+            instructions[name] = instruction.found( point: value )
             return value
         case .between:
-            let point1 = resolve( name: instruction.name1 )
-            let point2 = resolve( name: instruction.name2 )
+            let point1 = resolve( name: relation.name1! )
+            let point2 = resolve( name: relation.name2! )
             let value = point1.between( other: point2 )
-            instructions[name] = Location( name: name, type: .at, point: value, name1: "", name2: "" )
+            instructions[name] = instruction.found( point: value )
+            return value
+        case .beyond:
+            let point1 = resolve( name: relation.name1! )
+            let point2 = resolve( name: relation.name2! )
+            let value = point2 + ( point2 - point1 )
+            instructions[name] = instruction.found( point: value )
             return value
         }
     }
