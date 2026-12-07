@@ -136,14 +136,11 @@ func part1( input: AOCinput ) -> String {
 
 func part2( input: AOCinput ) -> String {
     let puzzle = Puzzle( lines: input.lines )
-    let layoutLocations = puzzle.find( ids: 1, 2, 3, 7 )
     let desiredLocations = input.extras.map {
         let numbers = $0.split { "@,".contains( $0 ) }.map { Int( $0 )! }
         return Location( id: numbers[0], location: Point2D( x: numbers[1], y: numbers[2] ) )
     }
-//    layoutLocations.forEach { print( $0 ) }
-//    print( "------------" )
-//    desiredLocations.forEach { print( $0 ) }
+    let layoutLocations = puzzle.find( ids: 1, 2, 3, desiredLocations[3].id )
     
     let oldLocations = layoutLocations.map { CGPoint(x: $0.location.x, y: $0.location.y ) }
     let newLocations = desiredLocations.map { CGPoint(x: $0.location.x, y: $0.location.y ) }
