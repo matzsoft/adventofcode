@@ -66,11 +66,11 @@ struct Puzzle {
     }
     
     mutating func untangle() -> [[Light]] {
-        var network = [ firstRow() ]
+        var layout = [ firstRow() ]
         repeat {
-            network.append( nextRow( puzzle: network ) )
-        } while network.last!.first!.connections.count == 3
-        return network
+            layout.append( nextRow( puzzle: layout ) )
+        } while layout.last!.first!.connections.count == 3
+        return layout
     }
     
     mutating func firstRow() -> [Light] {
@@ -91,15 +91,15 @@ struct Puzzle {
     
     mutating func nextRow( puzzle: [[Light]] ) -> [Light] {
         var row: [Light]
-        if puzzle.count == 1 {
-            let id = puzzle[0].first!.connections[1]
-            row = [ lights[id]! ]
-            usedIDs.insert( id )
-        } else {
-            let id = puzzle.last!.first!.connections.first { !usedIDs.contains( $0 ) && lights[$0]!.connections.count < 4 }!
-            row = [ lights[id]! ]
-            usedIDs.insert( id )
-        }
+        let id = {
+            if puzzle.count == 1 {
+                return puzzle[0].first!.connections[1]
+            } else {
+                return puzzle.last!.first!.connections.first { !usedIDs.contains( $0 ) && lights[$0]!.connections.count < 4 }!
+            }
+        }()
+        row = [ lights[id]! ]
+        usedIDs.insert( id )
         for index in 1 ..< puzzle.last!.count {
             let set1 = Set( puzzle.last![index].connections )
             let set2 = Set( row[index-1].connections )
