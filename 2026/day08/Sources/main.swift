@@ -23,18 +23,17 @@ struct PasswordParameters {
         start = Int( words[1][2] )!
         length = Int( words[2][2] )!
     }
-}
-
-
-func expand( parameters: PasswordParameters ) -> [Character] {
-    var current = Array( parameters.seed )
-    let needed = parameters.start + parameters.length + 1
-    for n in 0 ..< Int.max {
-        guard current.count < needed else { break }
-        let next = current[ n ..< 2 * n + 1 ]
-        current += next.reversed()
+    
+    func easyPassword() -> String {
+        var current = Array( seed )
+        let needed = start + length + 1
+        for n in 0 ..< Int.max {
+            guard current.count < needed else { break }
+            let next = current[ n ..< 2 * n + 1 ]
+            current += next.reversed()
+        }
+        return String( current[ start - 1 ..< start - 1 + length ] )
     }
-    return current
 }
 
 
@@ -43,12 +42,9 @@ func parse( input: AOCinput ) -> Any? {
 }
 
 
-// x != wbdfdvswfdhvswww
 func part1( input: AOCinput ) -> String {
     let parameters = PasswordParameters( lines: input.lines )
-    let expanded = expand( parameters: parameters )
-    let result = expanded[ parameters.start - 1 ..< parameters.start - 1 + parameters.length ]
-    return "\(String(result))"
+    return "\(parameters.easyPassword())"
 }
 
 
