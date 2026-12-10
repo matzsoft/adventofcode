@@ -37,11 +37,7 @@ struct Trace {
         self.type = type
         self.baseTime = baseTime
         self.connections = connections
-        if let blocked {
-            self.blocked = blocked
-        } else {
-            self.blocked = DirectionUDLR.allCases.filter { !connections.contains( $0 ) }
-        }
+        self.blocked = blocked ?? DirectionUDLR.allCases.filter { !connections.contains( $0 ) }
         self.placeable = placeable
         self.connector = connector
     }
@@ -91,47 +87,41 @@ struct Board: CustomStringConvertible {
         return directions.allSatisfy {
             let target = point.move( direction: $0 )
             let pointBlocked = traces[type]!.blocked.contains( $0 )
-            let targetBlocked = traces[self[target]]!.blocked.contains( $0.turn( .back ) )
+            let targetBlocked = !traces[self[target]]!.connections.contains( $0.turn( .back ) )
             return pointBlocked && targetBlocked
-//            return traces[self[point]]!.blocked.contains( $0 ) && traces[self[target]]!.blocked.contains( $0 )
         }
+    }
+    
+    func isConnectorBlocked( _ point: Point2D, _ type: TraceType ) -> Bool {
+        guard traces[type]!.connector else { return false }
+        let directions = traces[type]!.connections
+        let damaged = directions.filter { self[ point.move( direction: $0 ) ] == .damaged }
+        return damaged.count == directions.count
     }
     
     func isAvailable( _ point: Point2D, _ type: TraceType ) -> Bool {
-        let directions = traces[type]!.connections
-        return directions.allSatisfy {
+        let connectionDirections = traces[type]!.connections
+        let connectionsAvailable = connectionDirections.allSatisfy {
             let target = point.move( direction: $0 )
-            if !traces[type]!.connector && self[target] == .damaged { return true }
             let pointConnections = traces[type]!.connections.contains( $0 )
-            let targetConnections = traces[self[target]]!.connections.contains( $0.turn( .back ) )
+            let targetConnections = self[target] == .damaged || traces[self[target]]!.connections.contains( $0.turn( .back ) )
             return pointConnections && targetConnections
-//            return traces[self[point]]!.connections.contains( $0 ) && traces[self[target]]!.connections.contains( $0 )
         }
+        guard connectionsAvailable else { return false }
+        let blockedDirections = traces[type]!.blocked
+        let notBlocked = blockedDirections.allSatisfy {
+            let target = point.move( direction: $0 )
+            let targetConnections = traces[self[target]]!.connections.contains( $0.turn( .back ) )
+            return !targetConnections
+        }
+        return notBlocked
     }
     
     func isPlaceable( _ point: Point2D, type: TraceType ) -> Bool {
-        let blocked = isBlocked( point, type )
+        let blocked = isConnectorBlocked( point, type )
         let available = isAvailable( point, type )
-        return traces[type]!.connector && available || blocked && available
-//        isBlocked( point, traces[type]!.blocked ) && isAvailable( point, traces[type]!.connections )
+        return !blocked && available
     }
-    
-    func connects( x: Int, y: Int, directions: DirectionUDLR... ) -> Bool {
-        for direction in directions {
-            let target = Point2D( x: x, y: y ) + direction.vector
-            guard 0 <= target.y && target.y < map.count else { return false }
-            guard 0 <= target.x && target.x < map[target.y].count else { return false }
-            if !traces[map[target.y][target.x]]!.connections.contains( direction.turn( .back ) ) { return false }
-        }
-        return true
-    }
-    
-//    func typeOf( x: Int, y: Int, direction: DirectionUDLR ) -> TraceType {
-//        let target = Point2D( x: x, y: y ) + direction.vector
-//        guard 0 <= target.y && target.y < map.count else { return .blocked }
-//        guard 0 <= target.x && target.x < map[target.y].count else { return .blocked }
-//        return map[target.y][target.x]
-//    }
     
     mutating func deduce() -> Void {
         while true {
@@ -139,24 +129,33 @@ struct Board: CustomStringConvertible {
             for y in map.indices {
                 for x in map[y].indices {
                     let point = Point2D(x,y)
+//                    if point == Point2D(5,9) {
+//                        print( "----------------------" )
+//                        print( "\(self)" )
+//                    }
                     if self[point] == .damaged {
-                        let placeables = TraceType.allCases.filter { traces[$0]!.placeable && isPlaceable( point, type: $0 ) }
+                        let placeables = TraceType.allCases.filter {
+                            let typePlaceable = traces[$0]!.placeable
+                            let pointPlaceable = isPlaceable( point, type: $0 )
+                            return typePlaceable && pointPlaceable
+                        }
                         if placeables.count == 1 {
                             self[point] = placeables[0]
                             changed = true
-                            break
                         }
-//                        for type in TraceType.allCases where  traces[type]!.placeable {
-//                            if isPlaceable( point, type: type ) {
-//                                self[point] = type
-//                                changed = true
-//                                break
-//                            }
-//                        }
                     }
                 }
             }
             if !changed { break }
+        }
+    }
+    
+    func printTime() -> Int {
+        map.indices.reduce( 0 ) { sum, y in
+            map[y].indices.reduce( 0 ) { sum, x in
+                let point = Point2D(x,y)
+                return sum + 1 + point.magnitude + 1000 + point.x
+            }
         }
     }
 }
@@ -171,7 +170,7 @@ func part1( input: AOCinput ) -> String {
     var board = Board( lines: input.lines )
     board.deduce()
     print( "\(board)" )
-    return ""
+    return "\(board.printTime())"
 }
 
 
