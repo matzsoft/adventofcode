@@ -93,15 +93,35 @@ struct Region: CustomStringConvertible {
         let distances = robots.indices.map { path( to: shelters[$0], from: robots[$0] ) }
         return distances.reduce( 0, + )
     }
-}
-
-func parse( input: AOCinput ) -> [Region] {
-    return input.paragraphs.map { Region( lines: $0 ) }
+    
+    func broadcast() -> Int {
+        struct Entry {
+            let robots: [Point2D]
+            let distance: Int
+        }
+        var queue = [ Entry( robots: robots, distance: 0 ) ]
+        var seen = Set( [robots] )
+        while !queue.isEmpty {
+            let current = queue.removeFirst()
+            for direction in DirectionUDLR.allCases {
+                let next = current.robots.map {
+                    let trial = $0.move( direction: direction )
+                    if self[trial] != .crystal { return trial }
+                    return $0
+                }
+                if seen.insert( next ).inserted {
+                    if next.allSatisfy( { self[$0] == .shelter } ) { return current.distance + 1 }
+                    queue.append( Entry( robots: next, distance: current.distance + 1 ) )
+                }
+            }
+        }
+        return 0
+    }
 }
 
 
 func part1( input: AOCinput ) -> String {
-    let regions = parse( input: input )
+    let regions = input.paragraphs.map { Region( lines: $0 ) }
     let result = regions.map { $0.dock() }.reduce( 1, * )
 //    for region in regions {
 //        print( "\(region)" )
@@ -112,8 +132,9 @@ func part1( input: AOCinput ) -> String {
 
 
 func part2( input: AOCinput ) -> String {
-    let something = parse( input: input )
-    return ""
+    let regions = input.paragraphs.map { Region( lines: $0 ) }
+    let result = regions.map { $0.broadcast() }.reduce( 1, * )
+    return "\(result)"
 }
 
 
@@ -121,4 +142,4 @@ try print( projectInfo() )
 try runTests( part1: part1 )
 try runTests( part2: part2 )
 try solve( part1: part1 )
-try solve( part2: part2 )
+try solve( part2: part1 )
