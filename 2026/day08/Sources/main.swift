@@ -1,7 +1,7 @@
 //
 //         FILE: day08.swift
 //  DESCRIPTION: Advent of Code 2026 Day 8: Word Pass
-//        NOTES: ---
+//        NOTES: The character(at:) method stolen from themanushiya on reddit.
 //       AUTHOR: Mark T. Johnson, markj@matzsoft.com
 //    COPYRIGHT: © 2026 MATZ Software & Consulting. All rights reserved.
 //      VERSION: 1.0
@@ -48,26 +48,25 @@ struct PasswordParameters {
         String( expand()[ start - 1 ..< start - 1 + length ] )
     }
     
-    func expand( steps: Int ) -> [Character] {
-        var current = Array( seed )
-        for n in 0 ..< steps {
-            let next = current[ n ..< 2 * n + 1 ]
-            current += next.reversed()
-        }
-        return current
-    }
-    
     func character( at: Int ) -> Character {
         var at = at
         
         while at >= seed.count {
-            let index = at - seed.count
-            let block = ( 1 + sqrt( 8 * index + 1 ) ) / 2
-            let k = index - block * ( block - 1 ) / 2
-            at = 2 * block - 2 - k
+            let q = at - seed.count
+            let i = ( 1 + sqrt( 8 * q + 1 ) ) / 2
+            let k = q - i * ( i - 1 ) / 2
+            at = 2 * i - 2 - k
         }
         
         return Array( seed )[at]
+    }
+    
+    func hardPassword( excess: Int ) -> String {
+        let realStart = start + excess - 1
+        let expanded = ( realStart ..< realStart + length ).reduce(into: [Character]() ) {
+            $0.append( character(at: $1 ) )
+        }
+        return String( expanded )
     }
 }
 
@@ -80,11 +79,7 @@ func part1( input: AOCinput ) -> String {
 
 func part2( input: AOCinput ) -> String {
     let parameters = PasswordParameters( lines: input.lines )
-    let realStart = parameters.start + 100000000000000 - 1
-    let expanded = ( realStart ..< realStart + parameters.length ).reduce(into: [Character]() ) {
-        $0.append( parameters.character(at: $1 ) )
-    }
-    return String( expanded )
+    return "\(parameters.hardPassword( excess: 100000000000000 ))"
 }
 
 
