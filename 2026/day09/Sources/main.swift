@@ -30,14 +30,11 @@ struct Trace {
     let placeable: Bool
     let connector: Bool
     
-    init(
-        type: TraceType, baseTime: Int, connections: [DirectionUDLR], blocked: [DirectionUDLR]? = nil,
-        placeable: Bool = true, connector: Bool = false
-    ) {
+    init( type: TraceType, baseTime: Int, connections: [DirectionUDLR], placeable: Bool = true, connector: Bool = false ) {
         self.type = type
         self.baseTime = baseTime
         self.connections = connections
-        self.blocked = blocked ?? DirectionUDLR.allCases.filter { !connections.contains( $0 ) }
+        self.blocked = DirectionUDLR.allCases.filter { !connections.contains( $0 ) }
         self.placeable = placeable
         self.connector = connector
     }
@@ -82,24 +79,8 @@ struct Board: CustomStringConvertible {
         return false
     }
     
-    func isBlocked( _ point: Point2D, _ type: TraceType ) -> Bool {
-        let directions = traces[type]!.blocked
-        return directions.allSatisfy {
-            let target = point.move( direction: $0 )
-            let pointBlocked = traces[type]!.blocked.contains( $0 )
-            let targetBlocked = !traces[self[target]]!.connections.contains( $0.turn( .back ) )
-            return pointBlocked && targetBlocked
-        }
-    }
-    
-    func isConnectorBlocked( _ point: Point2D, _ type: TraceType ) -> Bool {
-        guard traces[type]!.connector else { return false }
-        let directions = traces[type]!.connections
-        let damaged = directions.filter { self[ point.move( direction: $0 ) ] == .damaged }
-        return damaged.count == directions.count
-    }
-    
     func isAvailable( _ point: Point2D, _ type: TraceType ) -> Bool {
+        guard traces[type]!.placeable else { return false }
         let connectionDirections = traces[type]!.connections
         let connectionsAvailable = connectionDirections.allSatisfy {
             let target = point.move( direction: $0 )
@@ -117,26 +98,14 @@ struct Board: CustomStringConvertible {
         return notBlocked
     }
     
-    func isPlaceable( _ point: Point2D, type: TraceType ) -> Bool {
-        isAvailable( point, type )
-    }
-    
     mutating func deduce() -> Void {
         while true {
             var changed = false
             for y in map.indices {
                 for x in map[y].indices {
                     let point = Point2D(x,y)
-//                    if point == Point2D(1,0) {
-//                        print( "----------------------" )
-//                        print( "\(self)" )
-//                    }
                     if self[point] == .damaged {
-                        let placeables = TraceType.allCases.filter {
-                            let typePlaceable = traces[$0]!.placeable
-                            let pointPlaceable = isPlaceable( point, type: $0 )
-                            return typePlaceable && pointPlaceable
-                        }
+                        let placeables = TraceType.allCases.filter { isAvailable( point, $0 ) }
                         if placeables.count == 1 {
                             self[point] = placeables[0]
                             changed = true
