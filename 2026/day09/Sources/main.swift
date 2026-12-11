@@ -154,7 +154,13 @@ struct Board: CustomStringConvertible {
         map.indices.reduce( 0 ) { sum, y in
             map[y].indices.reduce( 0 ) { sum, x in
                 let point = Point2D(x,y)
-                return sum + 1 + point.magnitude + 1000 + point.x
+                let baseTime = traces[self[point]]!.baseTime
+                let distance = max( point.x, point.y )
+                let positionFactor = 1 + distance + 1000 * point.x
+//                if point == Point2D(2,25) {
+//                    print( "Here" )
+//                }
+                return sum + baseTime * positionFactor
             }
         }
     }
