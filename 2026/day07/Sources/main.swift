@@ -167,6 +167,75 @@ struct Instructions {
         }
     }
     
+    func findBetween( location: Location, other: String ) -> String? {
+        for relation in location.relations {
+            if relation.type == .between {
+                if relation.name1 == other { return relation.name2! }
+                if relation.name2 == other { return relation.name1! }
+            }
+        }
+        return nil
+    }
+    
+    func findBeyond( location: Location, other: String ) -> String? {
+        for relation in location.relations {
+            if relation.type == .beyond {
+                if relation.name1 == other { return relation.name2! }
+                if relation.name2 == other { return relation.name1! }
+            }
+        }
+        return nil
+    }
+    
+    mutating func simplify() -> Void {
+        while true {
+            var changed = false
+            for instruction in instructions.values where instruction.point == nil {
+                LOOP: for relation in instruction.relations {
+                    switch relation.type {
+                    case .from:
+                        if let value = instructions[relation.name1!]?.point {
+                            instructions[instruction.name] = instruction.found( point: value + relation.vector! )
+                            changed = true
+                            break LOOP
+                        }
+                        if let other = findBetween( location: instruction, other: relation.name1! ) {
+                            guard let location = instructions[other] else { fatalError( "Ouch" ) }
+                            if let point = location.point {
+                                instructions[instruction.name] = instruction.found(point: point + relation.vector! )
+                                changed = true
+                                break LOOP
+                            }
+                        }
+                        if let other = findBeyond( location: instruction, other: relation.name1! ) {
+                            guard let location = instructions[other] else { fatalError( "Ouch" ) }
+                            if let point = location.point {
+                                instructions[instruction.name] = instruction.found(point: point + relation.vector! )
+                                changed = true
+                                break LOOP
+                            }
+                        }
+                    case .between:
+                        if let value1 = instructions[relation.name1!]?.point, let value2 = instructions[relation.name2!]?.point {
+                            let value = value1.between( other: value2 )
+                            instructions[instruction.name] = instruction.found( point: value )
+                            changed = true
+                            break LOOP
+                        }
+                    case .beyond:
+                        if let value1 = instructions[relation.name1!]?.point, let value2 = instructions[relation.name2!]?.point {
+                            let value = value1 + ( value2 - value1 )
+                            instructions[instruction.name] = instruction.found( point: value )
+                            changed = true
+                            break LOOP
+                        }
+                    }
+                }
+            }
+            if !changed { break }
+        }
+    }
+    
     mutating func resolve( name: String ) -> Point2D {
         guard let instruction = instructions[name] else { fatalError( "Uh oh" ) }
         if let point = instruction.point { return point }
@@ -197,7 +266,6 @@ func parse( input: AOCinput ) -> Any? {
     return nil
 }
 
-// x != 15904,14269
 func part1( input: AOCinput ) -> String {
     var instructions = Instructions( lines: input.lines )
     let location = instructions.resolve( name: "SHOVEL" )
@@ -206,14 +274,9 @@ func part1( input: AOCinput ) -> String {
 
 
 func part2( input: AOCinput ) -> String {
-//    let names = input.lines.map { String( $0.split( separator: " ").first! ) }
-//    let counts = Dictionary( names.map { ( $0, 1 ) }, uniquingKeysWith: + )
-//    print( names.count )
-//    print( counts.count )
-//    for ( key, value ) in counts where value > 1 {
-//        print( "\(key) = \(value)" )
-//    }
 //    var instructions = Instructions( lines: input.lines )
+//    instructions.simplify()
+//    print( instructions.instructions.values.filter { $0.point == nil }.count )
 //    let location = instructions.resolve( name: "X" )
 //    return "\(location.x),\(location.y)"
     return ""
