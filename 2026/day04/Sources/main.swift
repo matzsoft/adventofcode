@@ -12,80 +12,36 @@ import Foundation
 import Library
 import MATZMiscSwiftLibrary
 
-let colors = Array( "roygbv")
-
-
-func check( barcode: [Character], instructions: [Character] ) -> Bool {
-    barcode.indices.allSatisfy { barcode[$0] == "?" || barcode[$0] == instructions[ $0 % instructions.count] }
-}
-
-
-func locate( barcode: [Character], instructions: [Character] ) -> Int? {
-    let index = instructions.count
-    
-    if barcode[index] != "?" {
-        let trial = instructions + [ barcode[index] ]
-        if check( barcode: barcode, instructions: trial ) { return index + 1 }
-        return locate( barcode: barcode, instructions: trial )
-    } else {
-        for color in colors {
-            if stride(
-                from: index, to: barcode.count, by: instructions.count + 1
-            ).allSatisfy( { barcode[$0] == "?" || barcode[$0] == color } ) {
-                let trial = instructions + [ color ]
-                if check( barcode: barcode, instructions: trial ) { return index + 1 }
-            }
+func solve( barcode: [Character] ) -> Int {
+    let known = barcode.indices.filter { barcode[$0] != "?" }
+    OUTER: for length in 1 ... barcode.count {
+        var map = [ Int : Character ]()
+        for position in known {
+            let slot = position % length
+            if let solid = map[slot], solid != barcode[position] { continue OUTER }
+            map[slot] = barcode[position]
         }
+        return length
     }
-    return nil
-}
-
-
-func find( barcode: [Character], instructions: [Character] ) -> [[Character]] {
-    let index = instructions.count
-    
-    if barcode[index] != "?" {
-        let trial = instructions + [ barcode[index] ]
-        if check( barcode: barcode, instructions: trial ) { return [ trial ] }
-        return find( barcode: barcode, instructions: trial )
-    } else {
-        for color in colors {
-            let trial = instructions + [ color ]
-            if check( barcode: barcode, instructions: trial ) { return [ trial ] }
-        }
-        var results = [[Character]]()
-        for color in colors {
-            let trial = instructions + [ color ]
-            results.append( contentsOf: find(barcode: barcode, instructions: trial ) )
-        }
-        return results
-    }
+    return 0
 }
 
 
 func part1( input: AOCinput ) -> String {
     let barcodes = input.lines.map { Array( $0 ) }
-    let count = barcodes.reduce( 0 ) { $0 + find( barcode: $1, instructions: [] ).map { $0.count }.min()! }
-    return "\(count)"
-}
-
-
-func trial1( input: AOCinput ) -> String {
-    let barcodes = input.lines.map { Array( $0 ) }
-    let count = barcodes.reduce( 0 ) { $0 + locate( barcode: $1, instructions: [] )! }
-    return "\(count)"
+    let counts = barcodes.map { solve( barcode: $0 ) }
+    return "\(counts.reduce( 0, + ))"
 }
 
 
 func part2( input: AOCinput ) -> String {
-    return ""
+    let barcodes = input.lines.map { Array( $0 ) }
+    return "\(solve(barcode: Array(barcodes.joined())))"
 }
 
 
 try print( projectInfo() )
 try runTests( part1: part1 )
-//try runTests( part1: trial1 )
 try runTests( part2: part2 )
 try solve( part1: part1 )
-//try solve( part1: trial1 )
 try solve( part2: part2 )
