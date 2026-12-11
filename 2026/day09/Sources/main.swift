@@ -46,7 +46,7 @@ struct Trace {
 
 struct Board: CustomStringConvertible {
     let traces = [
-        TraceType.damaged:    Trace( type: .damaged, baseTime: 0, connections: [], blocked: [], placeable: false ),
+        TraceType.damaged:    Trace( type: .damaged, baseTime: 0, connections: DirectionUDLR.allCases, placeable: false ),
         TraceType.blocked:    Trace( type: .blocked, baseTime: 0, connections: [], placeable: false ),
         TraceType.vertical:   Trace( type: .vertical, baseTime: 2, connections: [ .up, .down ], connector: true ),
         TraceType.horizontal: Trace( type: .horizontal, baseTime: 3, connections: [ .left, .right ], connector: true ),
@@ -103,14 +103,14 @@ struct Board: CustomStringConvertible {
         let connectionDirections = traces[type]!.connections
         let connectionsAvailable = connectionDirections.allSatisfy {
             let target = point.move( direction: $0 )
-            let pointConnections = traces[type]!.connections.contains( $0 )
-            let targetConnections = self[target] == .damaged || traces[self[target]]!.connections.contains( $0.turn( .back ) )
-            return pointConnections && targetConnections
+            let connectable = traces[self[target]]!.connections.contains( $0.turn( .back ) )
+            return connectable
         }
         guard connectionsAvailable else { return false }
         let blockedDirections = traces[type]!.blocked
         let notBlocked = blockedDirections.allSatisfy {
             let target = point.move( direction: $0 )
+            if self[target] == .damaged { return true }
             let targetConnections = traces[self[target]]!.connections.contains( $0.turn( .back ) )
             return !targetConnections
         }
@@ -118,9 +118,7 @@ struct Board: CustomStringConvertible {
     }
     
     func isPlaceable( _ point: Point2D, type: TraceType ) -> Bool {
-        let blocked = isConnectorBlocked( point, type )
-        let available = isAvailable( point, type )
-        return !blocked && available
+        isAvailable( point, type )
     }
     
     mutating func deduce() -> Void {
@@ -129,7 +127,7 @@ struct Board: CustomStringConvertible {
             for y in map.indices {
                 for x in map[y].indices {
                     let point = Point2D(x,y)
-//                    if point == Point2D(5,9) {
+//                    if point == Point2D(1,0) {
 //                        print( "----------------------" )
 //                        print( "\(self)" )
 //                    }
