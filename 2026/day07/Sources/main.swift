@@ -114,7 +114,11 @@ struct Instructions {
     init( lines: [String] ) {
         instructions = lines.reduce( into: [ String : Location ]() ) { instructions, line in
             let location = Location( line: line )
-            instructions[location.name] = location
+            if instructions[location.name] == nil || location.relations.isEmpty {
+                instructions[location.name] = location
+            } else {
+                instructions[location.name] = instructions[location.name]!.prepend( new: location.relations[0] )
+            }
         }
     }
     
