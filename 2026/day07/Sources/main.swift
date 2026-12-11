@@ -114,56 +114,7 @@ struct Instructions {
     init( lines: [String] ) {
         instructions = lines.reduce( into: [ String : Location ]() ) { instructions, line in
             let location = Location( line: line )
-            if location.point != nil {
-                instructions[location.name] = location
-            } else {
-                let relation = location.relations.first!
-                switch relation.type {
-                case .from:
-                    let other = relation.name1!
-                    if let value = instructions[other]?.point {
-                        instructions[location.name] = location.found( point: value + relation.vector! )
-                    } else {
-                        if let previous = instructions[location.name] {
-                            instructions[location.name] = previous.append( new: location.relations.first! )
-                        } else {
-                            instructions[location.name] = location
-                        }
-                        let flipped = relation.flipped( other: location.name )
-                        if let previous = instructions[other] {
-                            instructions[other] = previous.prepend( new: flipped )
-                        } else {
-                            instructions[other] = Location( name: other, relations: [flipped] )
-                        }
-                    }
-                case .between:
-                    let name1 = relation.name1!
-                    let name2 = relation.name2!
-                    if let value1 = instructions[name1]?.point, let value2 = instructions[name2]?.point {
-                        instructions[location.name] = location.found( point: value1.between( other: value2 ) )
-                    } else {
-                        if let previous = instructions[location.name] {
-                            instructions[location.name] = previous.append( new: location.relations.first! )
-                        } else {
-                            instructions[location.name] = location
-                        }
-                        let beyond1 = relation.beyond1( other: location.name )
-                        let beyond2 = relation.beyond2( other: location.name )
-                        if let previous = instructions[name1] {
-                            instructions[name1] = previous.prepend( new: beyond1 )
-                        } else {
-                            instructions[name1] = Location( name: name1, relations: [beyond1] )
-                        }
-                        if let previous = instructions[name2] {
-                            instructions[name2] = previous.prepend( new: beyond2 )
-                        } else {
-                            instructions[name2] = Location( name: name2, relations: [beyond2] )
-                        }
-                    }
-                case .beyond:
-                    break
-                }
-            }
+            instructions[location.name] = location
         }
     }
     
