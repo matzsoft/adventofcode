@@ -119,10 +119,10 @@ struct Board: CustomStringConvertible {
     
     func printTime() -> Int {
         map.indices.reduce( 0 ) { sum, y in
-            map[y].indices.reduce( 0 ) { sum, x in
+            sum + map[y].indices.reduce( 0 ) { sum, x in
                 let point = Point2D(x,y)
                 let baseTime = traces[self[point]]!.baseTime
-                let distance = max( point.x, point.y )
+                let distance = point.y // max( point.x, point.y )
                 let positionFactor = 1 + distance + 1000 * point.x
 //                if point == Point2D(2,25) {
 //                    print( "Here" )
@@ -142,7 +142,7 @@ func parse( input: AOCinput ) -> Any? {
 func part1( input: AOCinput ) -> String {
     var board = Board( lines: input.lines )
     board.deduce()
-    print( "\(board)" )
+//    print( "\(board)" )
     return "\(board.printTime())"
 }
 
