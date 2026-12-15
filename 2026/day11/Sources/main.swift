@@ -57,6 +57,19 @@ struct Instruction {
         case .plus: return acc + value
         }
     }
+    
+    func reverse( acc: Int ) -> [Int] {
+        let original = {
+            switch opcode {
+            case .minus: return value - acc
+            case .plus: return acc - value
+            }
+        }()
+        var result = [Int]()
+        if conditionSatisfied( acc: original ) { result.append( original ) }
+        if condition != .none && !conditionSatisfied( acc: acc ) { result.append( acc ) }
+        return result
+    }
 }
 
 struct Computer {
@@ -73,23 +86,32 @@ struct Computer {
         }
         return acc
     }
-}
-
-
-func parse( input: AOCinput ) -> Any? {
-    return nil
+    
+    func reverse( acc: Int ) -> Int {
+        var values = Set( [ acc ] )
+        for instruction in instructions.reversed() {
+            var newValues = Set<Int>()
+            for value in values {
+                for newValue in instruction.reverse( acc: value ) {
+                    newValues.insert( newValue )
+                }
+            }
+            values = newValues
+        }
+        return values.count
+    }
 }
 
 
 func part1( input: AOCinput ) -> String {
     let computer = Computer( lines: input.lines )
-    return "\(computer.run(acc: 2026))"
+    return "\(computer.run( acc: 2026 ))"
 }
 
 
 func part2( input: AOCinput ) -> String {
-    let something = parse( input: input )
-    return ""
+    let computer = Computer( lines: input.lines )
+    return "\(computer.reverse( acc: 2026 ))"
 }
 
 
