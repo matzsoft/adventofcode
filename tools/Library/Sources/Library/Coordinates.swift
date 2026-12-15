@@ -373,6 +373,7 @@ public struct Point2D: Hashable {
 public struct Rect2D: Hashable, CustomStringConvertible {
     public let min:    Point2D
     public let max:    Point2D
+    public let mid:    Point2D
     public let width:  Int
     public let height: Int
     public let area:   Int
@@ -384,6 +385,7 @@ public struct Rect2D: Hashable, CustomStringConvertible {
     public init( min: Point2D, max: Point2D ) {
         self.min    = Point2D( x: Swift.min( min.x, max.x ), y: Swift.min( min.y, max.y ) )
         self.max    = Point2D( x: Swift.max( min.x, max.x ), y: Swift.max( min.y, max.y ) )
+        self.mid    = Point2D(x: ( min.x + max.x ) / 2, y: ( min.y + max.y ) / 2 )
         self.width  = self.max.x - self.min.x + 1
         self.height = self.max.y - self.min.y + 1
         self.area   = width * height
@@ -399,6 +401,7 @@ public struct Rect2D: Hashable, CustomStringConvertible {
         
         self.min    = min
         self.max    = Point2D( x: min.x + width - 1, y: min.y + height - 1 )
+        self.mid    = Point2D(x: ( min.x + max.x ) / 2, y: ( min.y + max.y ) / 2 )
         self.width  = width
         self.height = height
         self.area   = width * height
