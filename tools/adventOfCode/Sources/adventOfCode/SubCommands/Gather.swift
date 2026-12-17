@@ -80,17 +80,11 @@ func needsUpdate( path: String, resultsDate: Date ) throws -> Bool {
 
 
 func getSolution( package: String ) throws -> String {
-    let fileManager = FileManager.default
-    let buildAargs  = [ "swift", "build", "-c", "release" ]
-    let runAargs    = [ "swift", "run", "-c", "release", "--skip-build" ]
+    let buildArgs   = [ "swift", "build", "-c", "release", "--package-path", package ]
+    let runAargs    = [ "swift", "run", "-c", "release", "--skip-build", "--package-path", package ]
     let buildLog    = "/dev/null"
     let fileHandle  = try FileHandle( forWritingTo: URL( fileURLWithPath: buildLog ) )
-    
-    guard fileManager.changeCurrentDirectoryPath( package ) else {
-        throw RuntimeError( "Can't change directory to \(package)" )
-    }
-    
-    let buildStatus = try shell( stdout: fileHandle, stderr: fileHandle, buildAargs )
+    let buildStatus = try shell( stdout: fileHandle, stderr: fileHandle, buildArgs )
 
     try? fileHandle.close()
     if buildStatus != 0 {
@@ -98,10 +92,6 @@ func getSolution( package: String ) throws -> String {
     }
     
     let solution = try shell( runAargs )
-    
-    guard fileManager.changeCurrentDirectoryPath( ".." ) else {
-        throw RuntimeError( "Can't change directory to .." )
-    }
     
     print( "\(package) - Updated." )
     return solution
