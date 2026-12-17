@@ -10,16 +10,27 @@ import Foundation
 
 extension Range where Bound: Comparable {
     public func union( other: Range<Bound> ) -> Range<Bound>? {
-        guard self.overlaps( other ) else { return nil }
-        let lower = Swift.min( self.lowerBound, other.lowerBound )
-        let upper = Swift.max( self.upperBound, other.upperBound )
-        return lower ..< upper
+        if self.overlaps( other ) {
+            let lower = Swift.min( self.lowerBound, other.lowerBound )
+            let upper = Swift.max( self.upperBound, other.upperBound )
+            return lower ..< upper
+        }
+        
+        if self.lowerBound < other.lowerBound {
+            if self.upperBound == other.lowerBound {
+                return self.lowerBound ..< other.upperBound
+            }
+        } else if other.upperBound == self.lowerBound {
+            return other.lowerBound ..< self.upperBound
+        }
+        return nil
     }
 }
 
 
 extension [Range<Int>] {
     public var condensed: [Range<Int>] {
+        if self.isEmpty { return self }
         let sorted = self.sorted { $0.lowerBound < $1.lowerBound }
         var condensed = [ sorted[0] ]
         
