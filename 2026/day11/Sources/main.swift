@@ -81,18 +81,11 @@ struct Instruction {
             return [ reverseRange ]
         case .less, .greater:
             var resultRanges = [Range<Int>]()
-            if operationalRange.contains( reverseRange ) {
-                resultRanges.append( reverseRange )
-            } else if operationalRange.overlaps( reverseRange ) {
-                let resultRange = operationalRange.clamped( to: reverseRange )
-                if !resultRange.isEmpty { resultRanges.append( resultRange ) }
-            }
-            if excludedRange.contains( range ) {
-                resultRanges.append( range )
-            } else {
-                let resultRange = excludedRange.clamped( to: range )
-                if !resultRange.isEmpty { resultRanges.append( resultRange ) }
-            }
+            let workingRange = operationalRange.clamped( to: reverseRange )
+            let excludeRange = excludedRange.clamped( to: range )
+
+            if !workingRange.isEmpty { resultRanges.append( workingRange ) }
+            if !excludeRange.isEmpty { resultRanges.append( excludeRange ) }
             return resultRanges.condensed
         }
     }
