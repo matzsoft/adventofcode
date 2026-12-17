@@ -41,7 +41,7 @@ struct Instruction {
             condition = words[7] == "<" ? .less : .greater
             other = Int( words[8] )!
             operationalRange = condition == .less ? Int.min ..< other : other + 1 ..< Int.max
-            excludedRange = condition == .less ? other ..< Int.max : Int.min ..< other
+            excludedRange = condition == .less ? other ..< Int.max : Int.min ..< other + 1
         }
     }
     
@@ -80,19 +80,17 @@ struct Instruction {
         case .none:
             return [ reverseRange ]
         case .less, .greater:
-            let satisfiedRange = condition == .less ? Int.min ..< other : other + 1 ..< Int.max
-            let unsatisfiedRange = condition == .less ? other ..< Int.max : Int.min ..< other + 1
             var resultRanges = [Range<Int>]()
-            if satisfiedRange.contains( reverseRange ) {
+            if operationalRange.contains( reverseRange ) {
                 resultRanges.append( reverseRange )
-            } else if satisfiedRange.overlaps( reverseRange ) {
-                let resultRange = satisfiedRange.clamped( to: reverseRange )
+            } else if operationalRange.overlaps( reverseRange ) {
+                let resultRange = operationalRange.clamped( to: reverseRange )
                 if !resultRange.isEmpty { resultRanges.append( resultRange ) }
             }
-            if unsatisfiedRange.contains( range ) {
+            if excludedRange.contains( range ) {
                 resultRanges.append( range )
             } else {
-                let resultRange = unsatisfiedRange.clamped( to: range )
+                let resultRange = excludedRange.clamped( to: range )
                 if !resultRange.isEmpty { resultRanges.append( resultRange ) }
             }
             return resultRanges.condensed
