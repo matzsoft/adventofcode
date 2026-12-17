@@ -58,17 +58,54 @@ struct Instruction {
         }
     }
     
-    func reverse( acc: Int ) -> [Int] {
-        let original = {
-            switch opcode {
-            case .minus: return value - acc
-            case .plus: return acc - value
+    func reverseValue( acc: Int ) -> Int {
+        switch opcode {
+        case .minus: return value - acc
+        case .plus: return acc - value
+        }
+    }
+    
+    func reverseRange( range: Range<Int> ) -> Range<Int> {
+        let reverseLowerBound = reverseValue( acc: range.lowerBound )
+        let reverseUpperBound = reverseValue( acc: range.upperBound )
+        switch opcode {
+        case .plus:
+            if range.count == 1 { return reverseLowerBound ..< reverseLowerBound + 1 }
+            return reverseLowerBound ..< reverseUpperBound
+        case .minus:
+            if range.count == 1 { return reverseUpperBound + 1 ..< reverseUpperBound + 2 }
+            return reverseUpperBound + 1 ..< reverseLowerBound + 1
+        }
+//        let reverseUpperBound = reverseValue( acc: range.upperBound )
+//        let actualLowerBound = min( reverseLowerBound, reverseUpperBound )
+//        let actualUpperBound = max( reverseLowerBound, reverseUpperBound )
+//        return actualLowerBound ..< actualUpperBound
+    }
+
+    func reverse( range: Range<Int> ) -> [Range<Int>] {
+        let reverseRange = reverseRange( range: range )
+        
+        switch condition {
+        case .none:
+            return [ reverseRange ]
+        case .less, .greater:
+            let satisfiedRange = condition == .less ? Int.min ..< other : other + 1 ..< Int.max
+            let unsatisfiedRange = condition == .less ? other ..< Int.max : Int.min ..< other + 1
+            var resultRanges = [Range<Int>]()
+            if satisfiedRange.contains( reverseRange ) {
+                resultRanges.append( reverseRange )
+            } else if satisfiedRange.overlaps( reverseRange ) {
+                let resultRange = satisfiedRange.clamped( to: reverseRange )
+                if !resultRange.isEmpty { resultRanges.append( resultRange ) }
             }
-        }()
-        var result = [Int]()
-        if conditionSatisfied( acc: original ) { result.append( original ) }
-        if condition != .none && !conditionSatisfied( acc: acc ) { result.append( acc ) }
-        return result
+            if unsatisfiedRange.contains( range ) {
+                resultRanges.append( range )
+            } else {
+                let resultRange = unsatisfiedRange.clamped( to: range )
+                if !resultRange.isEmpty { resultRanges.append( resultRange ) }
+            }
+            return resultRanges.condensed
+        }
     }
 }
 
@@ -88,17 +125,16 @@ struct Computer {
     }
     
     func reverse( acc: Int ) -> Int {
-        var values = Set( [ acc ] )
+        var ranges = [ acc ..< acc + 1 ]
         for instruction in instructions.reversed() {
-            var newValues = Set<Int>()
-            for value in values {
-                for newValue in instruction.reverse( acc: value ) {
-                    newValues.insert( newValue )
-                }
+            var newRanges = [Range<Int>]()
+            for range in ranges {
+                let newArray = instruction.reverse( range: range )
+                newRanges = ( newRanges + newArray ).condensed
             }
-            values = newValues
+            ranges = newRanges
         }
-        return values.count
+        return ranges.map { $0.count }.reduce( 0, + )
     }
 }
 
