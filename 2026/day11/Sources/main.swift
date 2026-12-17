@@ -20,6 +20,8 @@ struct Instruction {
     let condition: Condition
     let value: Int
     let other: Int
+    let operationalRange: Range<Int>
+    let excludedRange: Range<Int>
     
     init( line: String ) {
         let words = line.split(separator: " " )
@@ -33,25 +35,18 @@ struct Instruction {
         if words.count < 6 {
             condition = .none
             other = 0
+            operationalRange = Int.min ..< Int.max
+            excludedRange = 0 ..< 0
         } else {
             condition = words[7] == "<" ? .less : .greater
             other = Int( words[8] )!
-        }
-    }
-    
-    func conditionSatisfied( acc: Int ) -> Bool {
-        switch condition {
-        case .none:
-            return true
-        case .less:
-            return acc < other
-        case .greater:
-            return acc > other
+            operationalRange = condition == .less ? Int.min ..< other : other + 1 ..< Int.max
+            excludedRange = condition == .less ? other ..< Int.max : Int.min ..< other
         }
     }
     
     func execute( acc: Int ) -> Int {
-        guard conditionSatisfied( acc: acc ) else { return acc }
+        guard operationalRange.contains( acc ) else { return acc }
         switch opcode {
         case .minus: return value - acc
         case .plus: return acc + value
@@ -76,10 +71,6 @@ struct Instruction {
             if range.count == 1 { return reverseUpperBound + 1 ..< reverseUpperBound + 2 }
             return reverseUpperBound + 1 ..< reverseLowerBound + 1
         }
-//        let reverseUpperBound = reverseValue( acc: range.upperBound )
-//        let actualLowerBound = min( reverseLowerBound, reverseUpperBound )
-//        let actualUpperBound = max( reverseLowerBound, reverseUpperBound )
-//        return actualLowerBound ..< actualUpperBound
     }
 
     func reverse( range: Range<Int> ) -> [Range<Int>] {
