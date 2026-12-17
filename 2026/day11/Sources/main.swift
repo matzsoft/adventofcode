@@ -17,9 +17,7 @@ enum Condition { case none, less, greater }
 
 struct Instruction {
     let opcode: Opcode
-    let condition: Condition
     let value: Int
-    let other: Int
     let operationalRange: Range<Int>
     let excludedRange: Range<Int>
     
@@ -33,15 +31,17 @@ struct Instruction {
             value = Int( words[2] )!
         }
         if words.count < 6 {
-            condition = .none
-            other = 0
             operationalRange = Int.min ..< Int.max
             excludedRange = 0 ..< 0
         } else {
-            condition = words[7] == "<" ? .less : .greater
-            other = Int( words[8] )!
-            operationalRange = condition == .less ? Int.min ..< other : other + 1 ..< Int.max
-            excludedRange = condition == .less ? other ..< Int.max : Int.min ..< other + 1
+            let other = Int( words[8] )!
+            if words[7] == "<" {
+                operationalRange = Int.min ..< other
+                excludedRange = other ..< Int.max
+            } else {
+                operationalRange = other + 1 ..< Int.max
+                excludedRange = Int.min ..< other + 1
+            }
         }
     }
     
@@ -75,19 +75,13 @@ struct Instruction {
 
     func reverse( range: Range<Int> ) -> [Range<Int>] {
         let reverseRange = reverseRange( range: range )
+        var resultRanges = [Range<Int>]()
+        let workingRange = operationalRange.clamped( to: reverseRange )
+        let excludeRange = excludedRange.clamped( to: range )
         
-        switch condition {
-        case .none:
-            return [ reverseRange ]
-        case .less, .greater:
-            var resultRanges = [Range<Int>]()
-            let workingRange = operationalRange.clamped( to: reverseRange )
-            let excludeRange = excludedRange.clamped( to: range )
-
-            if !workingRange.isEmpty { resultRanges.append( workingRange ) }
-            if !excludeRange.isEmpty { resultRanges.append( excludeRange ) }
-            return resultRanges.condensed
-        }
+        if !workingRange.isEmpty { resultRanges.append( workingRange ) }
+        if !excludeRange.isEmpty { resultRanges.append( excludeRange ) }
+        return resultRanges.condensed
     }
 }
 
