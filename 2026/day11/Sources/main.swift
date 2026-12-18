@@ -28,6 +28,8 @@ struct Instruction {
     let operationalRange: Range<Int>
     let excludedRange: Range<Int>
     let reverseRange: Range<Int>
+    let execute: (Int) -> Int
+    let reverseValue: (Int) -> Int
     
     init( line: String ) {
         let words = line.split(separator: " " )
@@ -38,6 +40,7 @@ struct Instruction {
             opcode = .minus
             value = Int( words[2] )!
         }
+        
         if words.count < 6 {
             operationalRange = Int.min ..< Int.max
             excludedRange = 0 ..< 0
@@ -60,26 +63,24 @@ struct Instruction {
                 }
             }
         }
-    }
-    
-    func execute( acc: Int ) -> Int {
-        guard operationalRange.contains( acc ) else { return acc }
+        
         switch opcode {
-        case .minus: return value - acc
-        case .plus: return acc + value
-        }
-    }
-    
-    func reverseValue( acc: Int ) -> Int {
-        switch opcode {
-        case .minus: return value - acc
-        case .plus: return acc - value
+        case .minus:
+            execute = { [ operationalRange, value ] acc in
+                operationalRange.contains(acc) ? value - acc : acc
+            }
+            reverseValue = { [ value ] acc in value - acc }
+        case .plus:
+            execute = { [ operationalRange, value ] acc in
+                operationalRange.contains(acc) ? acc + value : acc
+            }
+            reverseValue = { [ value ] acc in acc - value }
         }
     }
     
     func reverseRange( range: Range<Int> ) -> Range<Int> {
-        let reverseLowerBound = reverseValue( acc: range.lowerBound )
-        let reverseUpperBound = reverseValue( acc: range.upperBound )
+        let reverseLowerBound = reverseValue( range.lowerBound )
+        let reverseUpperBound = reverseValue( range.upperBound )
         switch opcode {
         case .plus:
             if range.count == 1 { return reverseLowerBound ..< reverseLowerBound + 1 }
@@ -107,11 +108,7 @@ struct Computer {
     }
     
     func run( acc: Int ) -> Int {
-        var acc = acc
-        for instruction in instructions {
-            acc = instruction.execute( acc: acc )
-        }
-        return acc
+        return instructions.reduce( acc ) { $1.execute( $0 ) }
     }
     
     func reverse( acc: Int ) -> Int {
