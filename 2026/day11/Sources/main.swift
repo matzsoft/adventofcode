@@ -12,8 +12,7 @@ import Foundation
 import Library
 import MATZMiscSwiftLibrary
 
-enum Opcode { case plus, minus }
-enum Condition { case none, less, greater }
+enum Opcode: String { case plus = "+", minus = "-" }
 
 extension Range<Int> {
     func merge( with: Range<Int> ) -> [ Range<Int> ] {
@@ -23,8 +22,6 @@ extension Range<Int> {
 }
 
 struct Instruction {
-    let opcode: Opcode
-    let value: Int
     let operationalRange: Range<Int>
     let excludedRange: Range<Int>
     let reverseRange: Range<Int>
@@ -32,14 +29,9 @@ struct Instruction {
     let reverseValue: (Int) -> Int
     
     init( line: String ) {
-        let words = line.split(separator: " " )
-        if words[3] == "+" {
-            opcode = .plus
-            value = Int( words[4] )!
-        } else {
-            opcode = .minus
-            value = Int( words[2] )!
-        }
+        let words = line.split(separator: " " ).map { String( $0 ) }
+        let opcode = Opcode( rawValue: words[3] )!
+        let value = opcode == .plus ? Int( words[4] )! : Int( words[2] )!
         
         if words.count < 6 {
             operationalRange = Int.min ..< Int.max
@@ -66,27 +58,24 @@ struct Instruction {
         
         switch opcode {
         case .minus:
-            execute = { [ operationalRange, value ] acc in
-                operationalRange.contains(acc) ? value - acc : acc
+            execute = { [ operationalRange ] acc in
+                operationalRange.contains( acc ) ? value - acc : acc
             }
             reverseValue = { [ value ] acc in value - acc }
         case .plus:
-            execute = { [ operationalRange, value ] acc in
-                operationalRange.contains(acc) ? acc + value : acc
+            execute = { [ operationalRange ] acc in
+                operationalRange.contains( acc ) ? acc + value : acc
             }
-            reverseValue = { [ value ] acc in acc - value }
+            reverseValue = { acc in acc - value }
         }
     }
     
     func reverseRange( range: Range<Int> ) -> Range<Int> {
         let reverseLowerBound = reverseValue( range.lowerBound )
         let reverseUpperBound = reverseValue( range.upperBound )
-        switch opcode {
-        case .plus:
-            if range.count == 1 { return reverseLowerBound ..< reverseLowerBound + 1 }
+        if reverseLowerBound < reverseUpperBound {
             return reverseLowerBound ..< reverseUpperBound
-        case .minus:
-            if range.count == 1 { return reverseUpperBound + 1 ..< reverseUpperBound + 2 }
+        } else {
             return reverseUpperBound + 1 ..< reverseLowerBound + 1
         }
     }
