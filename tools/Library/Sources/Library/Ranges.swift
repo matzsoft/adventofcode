@@ -10,6 +10,8 @@ import Foundation
 
 extension Range where Bound: Comparable {
     public func union( other: Range<Bound> ) -> Range<Bound>? {
+        if self.isEmpty { return other }
+        if other.isEmpty { return self }
         if self.overlaps( other ) {
             let lower = Swift.min( self.lowerBound, other.lowerBound )
             let upper = Swift.max( self.upperBound, other.upperBound )
