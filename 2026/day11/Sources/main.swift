@@ -15,11 +15,19 @@ import MATZMiscSwiftLibrary
 enum Opcode { case plus, minus }
 enum Condition { case none, less, greater }
 
+extension Range<Int> {
+    func merge( with: Range<Int> ) -> [ Range<Int> ] {
+        if let union = self.union( other: with ) { return union.isEmpty ? [] : [ union ] }
+        return [ self, with ].sorted { $0.lowerBound < $1.lowerBound }
+    }
+}
+
 struct Instruction {
     let opcode: Opcode
     let value: Int
     let operationalRange: Range<Int>
     let excludedRange: Range<Int>
+    let reverseRange: Range<Int>
     
     init( line: String ) {
         let words = line.split(separator: " " )
@@ -33,14 +41,23 @@ struct Instruction {
         if words.count < 6 {
             operationalRange = Int.min ..< Int.max
             excludedRange = 0 ..< 0
+            reverseRange = Int.min ..< Int.max
         } else {
             let other = Int( words[8] )!
             if words[7] == "<" {
                 operationalRange = Int.min ..< other
                 excludedRange = other ..< Int.max
+                switch opcode {
+                case .minus: reverseRange = value - other + 1 ..< Int.max
+                case .plus: reverseRange = Int.min ..< value + other
+                }
             } else {
                 operationalRange = other + 1 ..< Int.max
                 excludedRange = Int.min ..< other + 1
+                switch opcode {
+                case .minus: reverseRange = Int.min ..< value - other
+                case .plus: reverseRange = value + other + 1 ..< Int.max
+                }
             }
         }
     }
@@ -75,13 +92,10 @@ struct Instruction {
 
     func reverse( range: Range<Int> ) -> [Range<Int>] {
         let reverseRange = reverseRange( range: range )
-        var resultRanges = [Range<Int>]()
         let workingRange = operationalRange.clamped( to: reverseRange )
         let excludeRange = excludedRange.clamped( to: range )
         
-        if !workingRange.isEmpty { resultRanges.append( workingRange ) }
-        if !excludeRange.isEmpty { resultRanges.append( excludeRange ) }
-        return resultRanges.condensed
+        return workingRange.merge( with: excludeRange )
     }
 }
 
