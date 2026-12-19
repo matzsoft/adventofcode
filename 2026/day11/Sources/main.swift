@@ -101,12 +101,9 @@ struct Computer {
     }
     
     func reverse( acc: Int ) -> Int {
-        var ranges = [ acc ..< acc + 1 ]
-        for instruction in instructions.reversed() {
-            var newRanges = [Range<Int>]()
-            for range in ranges {
-                let newArray = instruction.reverse( range: range )
-                newRanges = ( newRanges + newArray ).condensed
+        let ranges = instructions.reversed().reduce( into: [ acc ..< acc + 1 ] ) { ranges, instruction in
+            let newRanges = ranges.reduce( into: [Range<Int>]() ) { newRanges, range in
+                newRanges = ( newRanges + instruction.reverse( range: range ) ).condensed
             }
             ranges = newRanges
         }
